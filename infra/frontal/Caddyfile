@@ -1,6 +1,11 @@
 # Proxy frontal del ecosistema (README.md). Un bloque por subdominio; el
-# registro DNS es un comodín (*.mmasias.cloud-ip.cc CNAME mmasias.cloud-ip.cc),
-# así que un servicio nuevo solo necesita su bloque aquí.
+# registro DNS es un comodín (*.<dominio> CNAME <dominio>), así que un servicio
+# nuevo solo necesita su bloque aquí.
+#
+# {$DOMINIO} lo fija cada máquina (docker-compose.yml, variable de entorno
+# DOMINIO; por defecto mmasias.cloud-ip.cc, Prometeus). Caddy lo sustituye al
+# cargar la configuración: un `caddy reload` dentro del contenedor usa el
+# mismo valor.
 
 # `defer`: se aplican sobre la respuesta ya recibida de la aplicación y
 # sustituyen las suyas, así una cabecera que pongan los dos no sale repetida.
@@ -19,7 +24,7 @@
 # vive en celda. (login con Google autorizado ahí, OAUTH_REDIRECT_URI y
 # FRONTEND_URL de pyCelda actualizados). Cualquier otra ruta (marcadores y
 # enlaces antiguos a pyCelda) redirige a celda. con la misma ruta.
-mmasias.cloud-ip.cc {
+{$DOMINIO} {
 	import seguridad
 	root * /etc/caddy/home
 	# Proxy de solo lectura para que la portada (JS en el navegador) muestre
@@ -34,6 +39,14 @@ mmasias.cloud-ip.cc {
 	handle /estado/pulso {
 		rewrite * /api/version
 		reverse_proxy pulso-web:80
+	}
+	# Enlaces de la portada a cada servicio: home/index.html es estático y no
+	# conoce el dominio de la máquina, así que enlaza aquí y Caddy redirige.
+	handle /ir/celda {
+		redir https://celda.{$DOMINIO} 302
+	}
+	handle /ir/pulso {
+		redir https://pulso.{$DOMINIO} 302
 	}
 	# La raíz no es un fichero real en disco -- hace falta reescribirla a
 	# index.html antes de que el matcher `file` de abajo pueda comprobarla.
@@ -53,17 +66,17 @@ mmasias.cloud-ip.cc {
 		file_server
 	}
 	handle {
-		redir https://celda.mmasias.cloud-ip.cc{uri} 308
+		redir https://celda.{$DOMINIO}{uri} 308
 	}
 }
 
 # ------------------------------------------------------------ servicios
-celda.mmasias.cloud-ip.cc {
+celda.{$DOMINIO} {
 	import seguridad
 	reverse_proxy pycelda-web:80
 }
 
-pulso.mmasias.cloud-ip.cc {
+pulso.{$DOMINIO} {
 	import seguridad
 	reverse_proxy pulso-web:80
 }

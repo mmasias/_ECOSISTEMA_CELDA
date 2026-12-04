@@ -1,4 +1,4 @@
-# Proxy frontal del ecosistema en Prometeus: único dueño de los puertos 80 y 443.
+# Proxy frontal del ecosistema: único dueño de los puertos 80 y 443 de la máquina.
 # Cada aplicación tiene su propio Compose, se une a la red externa `ecosistema`
 # y expone un servicio web interno (HTTP, puerto 80) con un alias fijo
 # (pycelda-web, pulso-web...). Este Caddy termina TLS (Let's Encrypt, un
@@ -7,9 +7,16 @@
 services:
   frontal:
     image: caddy:2-alpine
+    environment:
+      # Dominio raíz de esta máquina (README.md, "Otra máquina"). Se fija en un
+      # `.env` junto a este fichero; sin él queda el de Prometeus.
+      DOMINIO: ${DOMINIO:-mmasias.cloud-ip.cc}
     ports:
       - "80:80"
       - "443:443"
+      # HTTP/3 (QUIC). Inofensivo si el firewall de la máquina no lo deja pasar:
+      # los navegadores vuelven a HTTP/2 por TCP.
+      - "443:443/udp"
     volumes:
       # La carpeta entera, no el fichero: `git pull` sustituye el Caddyfile por
       # uno nuevo y un montaje de fichero suelto seguiría viendo el antiguo.
