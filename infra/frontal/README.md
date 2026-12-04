@@ -71,6 +71,8 @@ ESQUEMA=http
 PROXY_DE_CONFIANZA=<IP o red del proxy>
 ```
 
+La cabecera HSTS la pone entonces el proxy: el frontal la quita de las respuestas (también la de la aplicación) para que no salga duplicada. `nosniff` y `Referrer-Policy` las sigue fijando el frontal.
+
 Requisitos del proxy: reenviar a `http://<máquina>:80` conservando el `Host` original, con `X-Forwarded-Proto: https` y `X-Forwarded-For`, y un certificado por cada nombre servido (raíz, `celda.`, `pulso.`...). Con Let's Encrypt desde el proxy, un comodín exige validación por DNS, así que cada servicio nuevo es un certificado más que pedir a quien lo gestiona. El puerto 80 público se queda en el proxy (validación de Let's Encrypt y redirección a HTTPS). Los enlaces y redirecciones de la portada siguen siendo `https://`, que es lo que ve el usuario.
 
 Sin estas variables (Prometeus), `ESQUEMA` es `https` y `PROXY_DE_CONFIANZA` es `127.0.0.1/32`: ningún proxy externo, mismo comportamiento que antes.
