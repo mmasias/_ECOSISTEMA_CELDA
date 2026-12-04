@@ -61,6 +61,20 @@ En otra máquina:
 
 Un subdominio cuyo servicio no esté desplegado en esa máquina responde `502`, y su tarjeta de la portada queda sin versión.
 
+## Detrás de un proxy
+
+Si la máquina está detrás del proxy de otro que termina TLS (caso del servidor de producción, cuyo proxy de TI tiene los certificados de Let's Encrypt), este Caddy no gestiona certificados: escucha HTTP en el 80, reparte por `Host` y se fía de las cabeceras `X-Forwarded-*` solo si vienen de ese proxy. En el `.env` de la máquina:
+
+```
+DOMINIO=<dominio>
+ESQUEMA=http
+PROXY_DE_CONFIANZA=<IP o red del proxy>
+```
+
+Requisitos del proxy: reenviar a `http://<máquina>:80` conservando el `Host` original, con `X-Forwarded-Proto: https` y `X-Forwarded-For`, y un certificado por cada nombre servido (raíz, `celda.`, `pulso.`...). Con Let's Encrypt desde el proxy, un comodín exige validación por DNS, así que cada servicio nuevo es un certificado más que pedir a quien lo gestiona. El puerto 80 público se queda en el proxy (validación de Let's Encrypt y redirección a HTTPS). Los enlaces y redirecciones de la portada siguen siendo `https://`, que es lo que ve el usuario.
+
+Sin estas variables (Prometeus), `ESQUEMA` es `https` y `PROXY_DE_CONFIANZA` es `127.0.0.1/32`: ningún proxy externo, mismo comportamiento que antes.
+
 ## Fase 2: la raíz pasa a ser la portada
 
 Cuando el inicio de sesión de CELDA funcione por `celda.` (URI de redirección de Google OAuth y URL pública de pyCelda actualizadas), se sustituye en el `Caddyfile` el bloque de la raíz de la fase 1 por el de la fase 2, que está comentado debajo. La portada lista los servicios; cualquier otra ruta redirige a `celda.` con la misma ruta (`308`), así que los marcadores y enlaces antiguos siguen funcionando.

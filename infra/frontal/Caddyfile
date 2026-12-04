@@ -6,6 +6,20 @@
 # DOMINIO; por defecto mmasias.cloud-ip.cc, Prometeus). Caddy lo sustituye al
 # cargar la configuración: un `caddy reload` dentro del contenedor usa el
 # mismo valor.
+#
+# {$ESQUEMA} y {$PROXY_DE_CONFIANZA}, también desde docker-compose.yml, cubren
+# la máquina que está detrás del proxy de otro (README.md, "Detrás de un
+# proxy"): por defecto `https` (este Caddy obtiene los certificados) y ningún
+# proxy de confianza más que el propio contenedor.
+
+# Cabeceras X-Forwarded-* (IP del cliente, esquema original): solo se aceptan
+# si la conexión viene del proxy de confianza; de cualquier otro origen, Caddy
+# las sustituye por las suyas.
+{
+	servers {
+		trusted_proxies static {$PROXY_DE_CONFIANZA}
+	}
+}
 
 # `defer`: se aplican sobre la respuesta ya recibida de la aplicación y
 # sustituyen las suyas, así una cabecera que pongan los dos no sale repetida.
@@ -24,7 +38,7 @@
 # vive en celda. (login con Google autorizado ahí, OAUTH_REDIRECT_URI y
 # FRONTEND_URL de pyCelda actualizados). Cualquier otra ruta (marcadores y
 # enlaces antiguos a pyCelda) redirige a celda. con la misma ruta.
-{$DOMINIO} {
+{$ESQUEMA}://{$DOMINIO} {
 	import seguridad
 	root * /etc/caddy/home
 	# Proxy de solo lectura para que la portada (JS en el navegador) muestre
@@ -71,12 +85,12 @@
 }
 
 # ------------------------------------------------------------ servicios
-celda.{$DOMINIO} {
+{$ESQUEMA}://celda.{$DOMINIO} {
 	import seguridad
 	reverse_proxy pycelda-web:80
 }
 
-pulso.{$DOMINIO} {
+{$ESQUEMA}://pulso.{$DOMINIO} {
 	import seguridad
 	reverse_proxy pulso-web:80
 }

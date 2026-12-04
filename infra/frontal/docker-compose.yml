@@ -11,6 +11,11 @@ services:
       # Dominio raíz de esta máquina (README.md, "Otra máquina"). Se fija en un
       # `.env` junto a este fichero; sin él queda el de Prometeus.
       DOMINIO: ${DOMINIO:-mmasias.cloud-ip.cc}
+      # Detrás de un proxy que termina TLS (README.md, "Detrás de un proxy"):
+      # ESQUEMA=http y la IP o red del proxy en PROXY_DE_CONFIANZA. Por
+      # defecto, este Caddy termina TLS y no se fía de ningún proxy.
+      ESQUEMA: ${ESQUEMA:-https}
+      PROXY_DE_CONFIANZA: ${PROXY_DE_CONFIANZA:-127.0.0.1/32}
     ports:
       - "80:80"
       - "443:443"
