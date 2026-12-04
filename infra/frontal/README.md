@@ -1,6 +1,6 @@
 # Proxy frontal del ecosistema
 
-Un único Caddy en Prometeus es dueño de los puertos 80 y 443 y reparte por subdominio:
+Un único Caddy por máquina es dueño de los puertos 80 y 443 y reparte por subdominio. El dominio raíz lo fija cada máquina (ver [Otra máquina](#otra-máquina)); en Prometeus:
 
 | Dirección | Servicio | Alias interno |
 |---|---|---|
@@ -49,6 +49,18 @@ docker compose logs --tail=50 frontal | grep -i -E "error|certificate obtained"
 
 **Cuidado en esta máquina** ([incidentes previos](https://github.com/mmasias/pyCelda/blob/main/DEPLOY.md)): no hace falta tocar firewalld (los puertos no cambian). Si aun así se hace `firewall-cmd --reload` o se reinicia Docker, comprobar que los contenedores conservan su red (`docker exec <contenedor> ip addr`) y, si no, `docker compose down && docker compose up -d`.
 
+## Otra máquina
+
+El `Caddyfile` no lleva el dominio escrito: usa `{$DOMINIO}`, que `docker-compose.yml` pasa al contenedor desde la variable de entorno `DOMINIO` (por defecto `mmasias.cloud-ip.cc`, Prometeus, que no necesita configurar nada). La portada enlaza a `/ir/<servicio>` y Caddy redirige al subdominio de la máquina, así que `home/index.html` tampoco depende del dominio.
+
+En otra máquina:
+
+1. DNS: `<dominio>` A a la IP pública de la máquina y `*.<dominio>` CNAME `<dominio>`.
+2. Junto a `docker-compose.yml`, un `.env` (no versionado) con `DOMINIO=<dominio>`.
+3. Red `ecosistema` y `docker compose up -d`, como en la puesta en marcha.
+
+Un subdominio cuyo servicio no esté desplegado en esa máquina responde `502`, y su tarjeta de la portada queda sin versión.
+
 ## Fase 2: la raíz pasa a ser la portada
 
 Cuando el inicio de sesión de CELDA funcione por `celda.` (URI de redirección de Google OAuth y URL pública de pyCelda actualizadas), se sustituye en el `Caddyfile` el bloque de la raíz de la fase 1 por el de la fase 2, que está comentado debajo. La portada lista los servicios; cualquier otra ruta redirige a `celda.` con la misma ruta (`308`), así que los marcadores y enlaces antiguos siguen funcionando.
@@ -64,16 +76,16 @@ curl -fsS -o /dev/null -w "%{http_code} %{redirect_url}\n" https://mmasias.cloud
 2. Bloque nuevo en el `Caddyfile`:
 
    ```
-   <nombre>.mmasias.cloud-ip.cc {
+   <nombre>.{$DOMINIO} {
    	import seguridad
    	reverse_proxy <alias>:80
    }
    ```
-3. Tarjeta nueva en `home/index.html`.
-4. En Prometeus: `git pull` y `docker compose exec frontal caddy reload --config /etc/caddy/Caddyfile` (sin reiniciar el contenedor ni cortar los demás servicios).
+3. Tarjeta nueva en `home/index.html`, enlazando a `/ir/<nombre>`, y su `handle /ir/<nombre>` en el bloque de la raíz del `Caddyfile`.
+4. En cada máquina: `git pull` y `docker compose exec frontal caddy reload --config /etc/caddy/Caddyfile` (sin reiniciar el contenedor ni cortar los demás servicios).
 
 ## Comprobación local
 
 ```bash
-podman run --rm -v "$PWD:/etc/caddy:ro,Z" docker.io/library/caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+podman run --rm -e DOMINIO=mmasias.cloud-ip.cc -v "$PWD:/etc/caddy:ro,Z" docker.io/library/caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
 ```
