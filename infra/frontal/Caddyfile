@@ -26,10 +26,27 @@
 (seguridad) {
 	header {
 		defer
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
+	}
+	import hsts-{$ESQUEMA}
+}
+
+# HSTS: la pone quien termina TLS. Con ESQUEMA=https es este Caddy; con
+# ESQUEMA=http, el proxy de delante, y aquí se quita también la de la
+# aplicación (pyCelda la pone en su propio Caddyfile) para que no salga
+# duplicada.
+(hsts-https) {
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+}
+(hsts-http) {
+	header {
+		defer
+		-Strict-Transport-Security
 	}
 }
 
